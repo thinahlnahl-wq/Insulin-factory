@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>High-Detail Insulin Bio-Engineering</title>
+    <style>
+        body { margin: 0; background: #020617; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        #ui-overlay { 
+            position: absolute; 
+            top: 10%; 
+            width: 100%; 
+            text-align: center; 
+            z-index: 10; 
+            pointer-events: none;
+            text-shadow: 0 0 10px rgba(0,0,0,0.8);
+        }
+        #status { color: #f8fafc; font-size: 2rem; margin: 0; letter-spacing: 2px; }
+        #sub-status { color: #94a3b8; font-size: 1.1rem; margin-top: 10px; font-weight: 300; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+
+<div id="ui-overlay">
+    <h1 id="status">INITIALIZING...</h1>
+    <p id="sub-status">Preparing Microscopic Environment</p>
+</div>
+
+<canvas id="bioCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById('bioCanvas');
+const ctx = canvas.getContext('2d');
+const statusText = document.getElementById('status');
+const subStatus = document.getElementById('sub-status');
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let time = 0;
+const insulinDrops = [];
+
+class Cell {
+    constructor(x, y, label, color) {
+        this.x = x;
+        this.y = y;
+        this.label = label;
+        this.color = color;
+        this.width = 280;
+        this.height = 100;
+    }
+
+    draw(isProducing = false) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        
+        // Very slow, heavy fluid drift
+        let driftX = Math.sin(time * 0.2) * 10;
+        let driftY = Math.cos(time * 0.1) * 10;
+        ctx.translate(driftX, driftY);
+
+        // 1. Long Multi-Segment Flagella
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 4; i++) {
+            ctx.globalAlpha = 0.2;
+            ctx.beginPath();
+            ctx.moveTo(-this.width / 2, -20 + (i * 15));
+            for (let x = 0; x < 400; x++) {
+                // Slower swimming wave
+                let y = Math.sin(x * 0.02 - time * 1.5 + i) * (x * 0.12);
+                ctx.lineTo(-this.width / 2 - x, y - 20 + (i * 15));
+            }
+            ctx.stroke();
+        }
+
+        // 2. Cell Wall Glow
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = isProducing ? 40 : 10;
+        ctx.shadowColor = isProducing ? "#fbbf24" : this.color;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(-this.width/2, -this.height/2, this.width, this.height, this.height/2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 3. Ultra-Fine Small Furs (Pili)
+        ctx.shadowBlur = 0;
+        ctx.lineWidth = 0.4;
+        ctx.globalAlpha = 0.7;
+        for (let a = 0; a < Math.PI * 2; a += 0.03) { 
+            let x1 = Math.cos(a) * (this.width / 2);
+            let y1 = Math.sin(a) * (this.height / 2);
+            let x2 = Math.cos(a) * (this.width / 2 + 12);
+            let y2 = Math.sin(a) * (this.height / 2 + 12);
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+        }
+
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "white";
+        ctx.font = "bold 12px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(this.label, 0, 5);
+        ctx.restore();
+    }
+}
+
+const donor = new Cell(canvas.width * 0.8, 200, "DONOR E.COLI", "#4ade80");
+const host = new Cell(canvas.width * 0.5, canvas.height - 200, "INSULIN FACTORY", "#38bdf8");
+
+function animate() {
+    time += 0.02; // Slowed down significantly
+    ctx.fillStyle = "#020617";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Human Cell Visualization
+    ctx.save();
+    ctx.translate(150, 200);
+    ctx.strokeStyle = "#f87171";
+    ctx.setLineDash([10, 5]);
+    ctx.beginPath(); ctx.arc(0, 0, 100, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#f87171";
+    ctx.font = "14px Arial";
+    ctx.fillText("HUMAN CELL", -45, 0);
+    ctx.restore();
+
+    let cycleTime = 25; // Loop duration in seconds
+    let progress = (time % cycleTime);
+
+    donor.draw(false);
+    host.draw(progress > 18);
+
+    let plasmidPos = { x: donor.x, y: donor.y };
+    let genePos = { x: 150, y: 200 };
+    let splicingPos = { x: canvas.width / 2, y: canvas.height / 2 - 50 };
+    
+    let stage = 0;
+
+    if (progress < 6) {
+        stage = 1;
+        statusText.innerText = "STAGE 1: ISOLATION";
+        subStatus.innerText = "Identifying and removing components from sources...";
+    } else if (progress < 12) {
+        stage = 2;
+        statusText.innerText = "STAGE 2: GENE SPLICING";
+        subStatus.innerText = "Ligase bonding the human insulin fragment to the vector...";
+        
+        let t = (progress - 6) / 6;
+        plasmidPos.x = donor.x + (splicingPos.x - donor.x) * t;
+        plasmidPos.y = donor.y + (splicingPos.y - donor.y) * t;
+        genePos.x = 150 + (splicingPos.x - 150) * t;
+        genePos.y = 200 + (splicingPos.y - 200) * t;
+
+        // Ligase Sparkle
+        if (progress > 11) {
+            ctx.shadowBlur = 50; ctx.shadowColor = "yellow";
+            ctx.fillStyle = "white";
+            ctx.beginPath(); ctx.arc(splicingPos.x, splicingPos.y, 60, 0, Math.PI*2); ctx.fill();
+        }
+    } else if (progress < 18) {
+        stage = 3;
+        statusText.innerText = "STAGE 3: TRANSFORMATION";
+        subStatus.innerText = "Inserting the recombinant plasmid into the factory cell...";
+        let t = (progress - 12) / 6;
+        plasmidPos.x = splicingPos.x + (host.x - splicingPos.x) * t;
+        plasmidPos.y = splicingPos.y + (host.y - splicingPos.y) * t;
+        genePos = plasmidPos;
+    } else {
+        stage = 4;
+        statusText.innerText = "STAGE 4: PRODUCTION ACTIVE";
+        subStatus.innerText = "Continuously synthesizing synthetic human insulin";
+        plasmidPos = { x: host.x, y: host.y };
+        genePos = plasmidPos;
+
+        // Continuous Output
+        if (Math.random() > 0.85) {
+            insulinDrops.push({ x: host.x + (Math.random()-0.5)*120, y: host.y, v: Math.random() * 1.5 + 0.5 });
+        }
+    }
+
+    // DRAW THE PLASMID
+    ctx.save();
+    ctx.translate(plasmidPos.x, plasmidPos.y);
+    ctx.lineWidth = 6;
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = "#4ade80";
+    
+    // The Original Plasmid DNA (Green Arc)
+    ctx.strokeStyle = "#4ade80";
+    ctx.beginPath();
+    ctx.arc(0, 0, 35, 0, Math.PI * 1.6); // Gapped for the fragment
+    ctx.stroke();
+
+    // The Insulin Fragment (Red Section - only appears after splicing)
+    if (stage >= 2) {
+        ctx.strokeStyle = "#f87171";
+        ctx.shadowColor = "#f87171";
+        // Pulse the gene fragment to show it's different
+        ctx.lineWidth = 6 + Math.sin(time * 5) * 2; 
+        ctx.beginPath();
+        ctx.arc(0, 0, 35, Math.PI * 1.6, Math.PI * 2);
+        ctx.stroke();
+    }
+    ctx.restore();
+
+    // DRAW THE ISOLATED GENE (Before it merges)
+    if (stage < 3 && stage > 0) {
+        ctx.fillStyle = "#f87171";
+        ctx.shadowBlur = 15; ctx.shadowColor = "#f87171";
+        ctx.fillRect(genePos.x - 12, genePos.y - 6, 24, 12);
+    }
+
+    // INSULIN PROTEIN STREAM
+    insulinDrops.forEach((d, i) => {
+        d.y -= d.v;
+        ctx.shadowBlur = 10; ctx.shadowColor = "#fbbf24";
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath(); 
+        // Drop shape
+        ctx.moveTo(d.x, d.y);
+        ctx.quadraticCurveTo(d.x + 5, d.y + 10, d.x, d.y + 12);
+        ctx.quadraticCurveTo(d.x - 5, d.y + 10, d.x, d.y);
+        ctx.fill();
+        if (d.y < 0) insulinDrops.splice(i, 1);
+    });
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+
+window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
+</script>
+</body>
+</html>
